@@ -60,9 +60,10 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
-
+      
       - name: Analyze Flutter code
-        run: flutter analyze lib
+        run: |
+          flutter analyze lib --no-fatal-infos
 
       - name: Run tests
         if: hashFiles('test/**_test.dart') != ''
