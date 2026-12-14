@@ -51,12 +51,17 @@ jobs:
 
           echo "Project structure verified."
 
+      
       - name: Generate Android project
         run: |
           flutter create \
             --platforms=android \
             --project-name jashus_little_world \
             --no-overwrite .
+
+          # Remove generated Flutter starter tests
+          rm -f test/widget_test.dart
+
 
       - name: Install dependencies
         run: flutter pub get
@@ -65,9 +70,14 @@ jobs:
         run: |
           flutter analyze lib --no-fatal-infos
 
-      - name: Run tests
-        if: hashFiles('test/**_test.dart') != ''
-        run: flutter test
+      
+      - name: Run Flutter tests
+        run: |
+          if find test -name '*_test.dart' -print -quit 2>/dev/null | grep -q .; then
+            flutter test
+          else
+            echo "No application tests available. Skipping tests."
+          fi
 
       - name: Build release APK
         run: flutter build apk --release
