@@ -194,10 +194,10 @@ class _RhymesPageState extends State<RhymesPage> {
   String lang = 'English'; final tts = FlutterTts(); int? speaking;
   @override void dispose() { tts.stop(); super.dispose(); }
   String textFor(Rhyme r) => lang == 'తెలుగు' ? r.te : lang == 'हिन्दी' ? r.hi : r.en;
-  Future<void> speak(int i) async { await tts.stop(); await tts.setLanguage(lang == 'తెలుగు' ? 'te-IN' : lang == 'हिन्दी' ? 'hi-IN' : 'en-IN'); await tts.setSpeechRate(0.42); setState(() => speaking = i); await tts.speak(textFor(rhymes[i])); }
+  Future<void> speak(int i) async { await tts.stop(); if (!mounted) return; await tts.setLanguage(lang == 'తెలుగు' ? 'te-IN' : lang == 'हिन्दी' ? 'hi-IN' : 'en-IN'); await tts.setSpeechRate(0.42); if (!mounted) return; setState(() => speaking = i); await tts.speak(textFor(rhymes[i])); }
   @override Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(18), children: [
     const Text('🎵 Sing & Smile', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900, color: ink)),
-    const SizedBox(height: 10), SegmentedButton<String>(segments: const [ButtonSegment(value: 'English', label: Text('English')), ButtonSegment(value: 'हिन्दी', label: Text('हिन्दी')), ButtonSegment(value: 'తెలుగు', label: Text('తెలుగు'))], selected: {lang}, onSelectionChanged: (s) async { await tts.stop(); setState(() { lang = s.first; speaking = null; }); }),
+    const SizedBox(height: 10), SegmentedButton<String>(segments: const [ButtonSegment(value: 'English', label: Text('English')), ButtonSegment(value: 'हिन्दी', label: Text('हिन्दी')), ButtonSegment(value: 'తెలుగు', label: Text('తెలుగు'))], selected: {lang}, onSelectionChanged: (s) async { await tts.stop(); if (!mounted) return; setState(() { lang = s.first; speaking = null; }); }),
     const SizedBox(height: 15),
     for (var i = 0; i < rhymes.length; i++) Card(color: [peach, mint, lavender][i], child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Text(rhymes[i].title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: ink)), const SizedBox(height: 12),
