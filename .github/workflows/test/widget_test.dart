@@ -1,16 +1,14 @@
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jashus_little_world/main.dart';
 
 void main() {
-  testWidgets('Jashu app launches successfully', (tester) async {
+  testWidgets('Jashu app launches', (tester) async {
     await tester.pumpWidget(const JashuApp());
 
-    expect(
-      find.text("🌈 Jashu's Little World"),
-      findsOneWidget,
-    );
+    expect(find.text("🌈 Jashu's Little World"), findsOneWidget);
+  });
+}
+
 
     expect(
       find.text("🎨 Magic Coloring"),
