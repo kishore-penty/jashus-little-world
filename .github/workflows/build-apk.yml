@@ -1,6 +1,13 @@
+
 name: Build Jashu Android APK
 
 on:
+  # Automatic build whenever code is pushed to main
+  push:
+    branches:
+      - main
+
+  # Manual build from GitHub Actions
   workflow_dispatch:
 
 jobs:
@@ -25,63 +32,49 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Show tool versions
+      - name: Verify project structure
         run: |
-          java -version
-          flutter --version
-          flutter doctor -v
+          test -f pubspec.yaml || {
+            echo "::error::Missing root pubspec.yaml"
+            exit 1
+          }
 
-      - name: Verify project files
-        run: |
-          echo "Checking repository structure..."
-          pwd
-          find . -maxdepth 4 -type f \
-            -not -path './.git/*' | sort
-
-          for file in pubspec.yaml lib/main.dart; do
-            if [ ! -f "$file" ]; then
-              echo "::error::Missing required file: $file"
-              exit 1
-            fi
-          done
+          test -f lib/main.dart || {
+            echo "::error::Missing lib/main.dart"
+            exit 1
+          }
 
           if grep -q 'package:material_ui' lib/main.dart; then
-            echo "::error::Incorrect material_ui import in lib/main.dart"
+            echo "::error::Incorrect Flutter import"
             exit 1
           fi
 
-          if ! grep -q 'class JashuApp' lib/main.dart; then
-            echo "::error::JashuApp class not found"
-            exit 1
-          fi
+          echo "Project structure verified."
 
-          echo "Project structure verified successfully."
-
-      - name: Generate Android platform
+      - name: Generate Android project
         run: |
           flutter create \
             --platforms=android \
             --project-name jashus_little_world \
             --no-overwrite .
 
-      - name: Install Flutter dependencies
+      - name: Install dependencies
         run: flutter pub get
 
-      - name: Analyze Flutter source
+      - name: Analyze Flutter code
         run: flutter analyze lib
 
-      - name: Run Flutter tests
+      - name: Run tests
         if: hashFiles('test/**_test.dart') != ''
         run: flutter test
 
       - name: Build release APK
         run: flutter build apk --release
 
-      - name: Upload Android APK
-        if: always()
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Jashus-Little-World-APK
-          path: build/app/outputs/flutter-apk/*.apk
-          if-no-files-found: ignore
-          retention-days: 31
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
