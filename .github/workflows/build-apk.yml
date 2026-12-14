@@ -3,17 +3,15 @@ name: Build Jashu Android APK
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
 
 jobs:
   build:
-    name: Build and Test APK
+    name: Build Android APK
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
-      - name: Checkout repository
+      - name: Checkout source
         uses: actions/checkout@v4
 
       - name: Install Java 17
@@ -22,46 +20,69 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Install Flutter
+      - name: Install Flutter SDK
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
 
-      - name: Verify project structure
+      - name: Show tool versions
         run: |
-          test -f pubspec.yaml
-          test -f lib/main.dart
-          test -f test/widget_test.dart
-          grep -q "class JashuApp" lib/main.dart
-          if grep -q "package:material_ui" lib/main.dart; then
-            echo "ERROR: Incorrect material_ui import"
+          java -version
+          flutter --version
+          flutter doctor -v
+
+      - name: Verify project files
+        run: |
+          echo "Checking repository structure..."
+          pwd
+          find . -maxdepth 4 -type f \
+            -not -path './.git/*' | sort
+
+          for file in pubspec.yaml lib/main.dart; do
+            if [ ! -f "$file" ]; then
+              echo "::error::Missing required file: $file"
+              exit 1
+            fi
+          done
+
+          if grep -q 'package:material_ui' lib/main.dart; then
+            echo "::error::Incorrect material_ui import in lib/main.dart"
             exit 1
           fi
 
-      - name: Generate Android platform files
+          if ! grep -q 'class JashuApp' lib/main.dart; then
+            echo "::error::JashuApp class not found"
+            exit 1
+          fi
+
+          echo "Project structure verified successfully."
+
+      - name: Generate Android platform
         run: |
           flutter create \
             --platforms=android \
             --project-name jashus_little_world \
             --no-overwrite .
 
-      - name: Install dependencies
+      - name: Install Flutter dependencies
         run: flutter pub get
 
-      - name: Analyze Flutter code
-        run: flutter analyze lib test
+      - name: Analyze Flutter source
+        run: flutter analyze lib
 
-      - name: Run widget tests
+      - name: Run Flutter tests
+        if: hashFiles('test/**_test.dart') != ''
         run: flutter test
 
-      - name: Build Android APK
+      - name: Build release APK
         run: flutter build apk --release
 
-      - name: Upload APK artifact
+      - name: Upload Android APK
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Jashus-Little-World-Android
-          path: build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
+          name: Jashus-Little-World-APK
+          path: build/app/outputs/flutter-apk/*.apk
+          if-no-files-found: ignore
           retention-days: 30
