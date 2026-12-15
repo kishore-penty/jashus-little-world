@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../main.dart' show jashuInk, jashuLavender, jashuPurple;
+import '../theme/jashu_colors.dart';
 
 const pictureNames = <String>[
   'Flower Garden', 'Rainbow', 'Happy Fish', 'Cozy House',

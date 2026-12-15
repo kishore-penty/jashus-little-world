@@ -2,9 +2,8 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
-import 'package:jashus_little_world/theme/jashu_colors.dart';
 import '../content.dart';
-import '../main.dart' show jashuInk, jashuLavender, jashuMint, jashuPeach, jashuPurple;
+import '../theme/jashu_colors.dart';
 
 class LearningScreen extends StatelessWidget {
   const LearningScreen({super.key});
