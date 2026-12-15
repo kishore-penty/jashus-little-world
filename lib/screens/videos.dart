@@ -1,188 +1,282 @@
+
 import 'package:flutter/material.dart';
-import 'package:youtube_player/youtube_player.dart';
-import '../main.dart' show jashuInk, jashuLavender, jashuPurple;
-import '../models.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
-class VideosScreen extends StatefulWidget {
-  final List<ApprovedVideo> videos;
-  final List<ApprovedChannel> channels;
-  const VideosScreen({required this.videos, required this.channels, super.key});
+class VideoScreen extends StatefulWidget {
+  const VideoScreen({super.key});
+
   @override
-  State<VideosScreen> createState() => _VideosScreenState();
+  State<VideoScreen> createState() => _VideoScreenState();
 }
 
-class _VideosScreenState extends State<VideosScreen> {
-  String selectedChannel = '';
+class _VideoScreenState extends State<VideoScreen> {
+  final TextEditingController urlController = TextEditingController();
+  final List<String> videoIds = [];
 
-  @override
-  void didUpdateWidget(covariant VideosScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (selectedChannel.isNotEmpty &&
-        !widget.channels.any((c) => c.id == selectedChannel)) {
-      selectedChannel = '';
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final filtered = selectedChannel.isEmpty
-      ? widget.videos
-      : widget.videos.where((v) => v.channelId == selectedChannel).toList();
-    return Column(children: [
-      Padding(padding: const EdgeInsets.fromLTRB(17, 12, 17, 8), child: Row(children: [
-        const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
-          children: [Text('Little Reels', style: TextStyle(fontSize: 25,
-            fontWeight: FontWeight.w900, color: jashuInk)),
-            Text('Only videos a parent has approved')]
-        )),
-        const Icon(Icons.shield_rounded, color: jashuPurple, size: 30),
-      ])),
-      if (widget.channels.isNotEmpty)
-        SizedBox(height: 48, child: ListView(scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 12), children: [
-          Padding(padding: const EdgeInsets.all(4), child: ChoiceChip(
-            label: const Text('All videos'),
-            selected: selectedChannel.isEmpty,
-            onSelected: (_) => setState(() => selectedChannel = ''))),
-          for (final channel in widget.channels)
-            Padding(padding: const EdgeInsets.all(4), child: ChoiceChip(
-              label: Text(channel.name, maxLines: 1),
-              selected: selectedChannel == channel.id,
-              onSelected: (_) => setState(() => selectedChannel = channel.id))),
-        ])),
-      Expanded(child: filtered.isEmpty
-        ? const _NoVideos()
-        : PageView.builder(
-            key: ValueKey(selectedChannel),
-            scrollDirection: Axis.vertical,
-            itemCount: filtered.length,
-            itemBuilder: (context, index) {
-              final video = filtered[index];
-              return _VideoCover(video: video, index: index + 1,
-                total: filtered.length);
-            },
-          )),
-    ]);
-  }
-}
-
-class _NoVideos extends StatelessWidget {
-  const _NoVideos();
-  @override
-  Widget build(BuildContext context) => Center(child: Padding(
-    padding: const EdgeInsets.all(26),
-    child: Column(mainAxisSize: MainAxisSize.min, children: [
-      const Icon(Icons.video_library_rounded, size: 78, color: jashuPurple),
-      const SizedBox(height: 18),
-      const Text('Your video garden is waiting!',
-        style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-        textAlign: TextAlign.center),
-      const SizedBox(height: 12),
-      const Text('A grown-up can add YouTube videos or review a channel in Parent Settings.',
-        textAlign: TextAlign.center, style: TextStyle(fontSize: 17)),
-    ])));
-}
-
-class _VideoCover extends StatelessWidget {
-  final ApprovedVideo video;
-  final int index;
-  final int total;
-  const _VideoCover({required this.video, required this.index, required this.total});
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(14, 8, 14, 18),
-    child: ClipRRect(borderRadius: BorderRadius.circular(26),
-      child: Stack(fit: StackFit.expand, children: [
-        Container(color: const Color(0xFF302845)),
-        Image.network('https://i.ytimg.com/vi/${video.id}/hqdefault.jpg',
-          fit: BoxFit.cover,
-          errorBuilder: (_, error, stack) => const Center(child: Icon(
-            Icons.smart_display_rounded, color: Colors.white, size: 90))),
-        const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
-          begin: Alignment.topCenter, end: Alignment.bottomCenter,
-          colors: [Colors.black12, Colors.transparent, Colors.black87],
-          stops: [0.0, 0.43, 1.0]))),
-        Center(child: Material(color: Colors.white.withValues(alpha: 0.9),
-          shape: const CircleBorder(),
-          child: IconButton(
-            tooltip: 'Play approved video inside Jashu',
-            padding: const EdgeInsets.all(22),
-            iconSize: 45,
-            color: jashuPurple,
-            icon: const Icon(Icons.play_arrow_rounded),
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => JashuPlayerScreen(video: video))),
-          ))),
-        Positioned(left: 20, right: 20, bottom: 24,
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(video.title, maxLines: 3, overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Colors.white, fontSize: 21,
-                fontWeight: FontWeight.w900)),
-            if (video.channelName.isNotEmpty) ...[
-              const SizedBox(height: 7),
-              Text(video.channelName, style: const TextStyle(
-                color: Colors.white70, fontSize: 14)),
-            ],
-            const SizedBox(height: 11),
-            Text('$index of $total   |   Swipe up for next',
-              style: const TextStyle(color: Colors.white70)),
-          ])),
-        const Positioned(top: 15, left: 15,
-          child: Chip(label: Text('YouTube  |  Parent approved'),
-            backgroundColor: jashuLavender)),
-      ])),
-  );
-}
-
-class JashuPlayerScreen extends StatefulWidget {
-  final ApprovedVideo video;
-  const JashuPlayerScreen({required this.video, super.key});
-  @override
-  State<JashuPlayerScreen> createState() => _JashuPlayerScreenState();
-}
-
-class _JashuPlayerScreenState extends State<JashuPlayerScreen> {
-  late final YoutubePlayerController controller;
+  YoutubePlayerController? playerController;
+  int currentIndex = 0;
+  bool loading = true;
 
   @override
   void initState() {
     super.initState();
-    controller = YoutubePlayerController.fromVideoId(
-      videoId: widget.video.id,
+    loadVideos();
+  }
+
+  Future<void> loadVideos() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getStringList('jashu_videos') ?? [];
+
+    if (!mounted) return;
+
+    setState(() {
+      videoIds.addAll(saved);
+      loading = false;
+    });
+
+    if (videoIds.isNotEmpty) {
+      initializePlayer(videoIds.first);
+    }
+  }
+
+  void initializePlayer(String videoId) {
+    playerController?.close();
+
+    playerController = YoutubePlayerController.fromVideoId(
+      videoId: videoId,
       autoPlay: false,
-      onNavigationRequest: (request) {
-        // Prevent links inside the native YouTube player from leaving Jashu.
-        // Player controls without a navigation URL still work.
-        if (request.uri != null) return NavigationDecision.prevent;
-        return NavigationDecision.navigate;
-      },
+      params: const YoutubePlayerParams(
+        showControls: true,
+        showFullscreenButton: true,
+        strictRelatedVideos: true,
+        enableCaption: true,
+      ),
+    );
+
+    if (mounted) setState(() {});
+  }
+
+  String? extractVideoId(String input) {
+    final text = input.trim();
+
+    if (RegExp(r'^[a-zA-Z0-9_-]{11}$').hasMatch(text)) {
+      return text;
+    }
+
+    final uri = Uri.tryParse(text);
+    if (uri == null || uri.scheme != 'https') return null;
+
+    final host = uri.host.toLowerCase();
+
+    if (host == 'youtu.be' || host == 'www.youtu.be') {
+      if (uri.pathSegments.isNotEmpty) {
+        return validId(uri.pathSegments.first);
+      }
+    }
+
+    if (host == 'youtube.com' ||
+        host == 'www.youtube.com' ||
+        host == 'm.youtube.com') {
+      final watchId = uri.queryParameters['v'];
+
+      if (watchId != null) return validId(watchId);
+
+      final segments = uri.pathSegments;
+
+      if (segments.length >= 2 &&
+          ['shorts', 'embed', 'live'].contains(segments.first)) {
+        return validId(segments[1]);
+      }
+    }
+
+    return null;
+  }
+
+  String? validId(String value) {
+    return RegExp(r'^[a-zA-Z0-9_-]{11}$').hasMatch(value)
+        ? value
+        : null;
+  }
+
+  Future<void> addVideo() async {
+    final id = extractVideoId(urlController.text);
+
+    if (id == null) {
+      showMessage(
+        'Please enter a valid YouTube video or Shorts link.',
+      );
+      return;
+    }
+
+    if (videoIds.contains(id)) {
+      showMessage('This video is already added.');
+      return;
+    }
+
+    setState(() {
+      videoIds.add(id);
+      urlController.clear();
+    });
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('jashu_videos', videoIds);
+
+    if (videoIds.length == 1) {
+      initializePlayer(id);
+    }
+
+    showMessage('Video added successfully!');
+  }
+
+  Future<void> removeVideo(int index) async {
+    if (index < 0 || index >= videoIds.length) return;
+
+    setState(() {
+      videoIds.removeAt(index);
+      if (currentIndex >= videoIds.length) {
+        currentIndex = videoIds.isEmpty
+            ? 0
+            : videoIds.length - 1;
+      }
+    });
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('jashu_videos', videoIds);
+
+    if (videoIds.isEmpty) {
+      playerController?.close();
+      playerController = null;
+      if (mounted) setState(() {});
+    } else {
+      initializePlayer(videoIds[currentIndex]);
+    }
+  }
+
+  void showMessage(String message) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
     );
   }
 
   @override
-  void dispose() { controller.close(); super.dispose(); }
+  void dispose() {
+    urlController.dispose();
+    playerController?.close();
+    super.dispose();
+  }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Jashu Videos')),
-    body: SafeArea(child: ListView(children: [
-      const SizedBox(height: 12),
-      AspectRatio(aspectRatio: 16 / 9, child: YoutubePlayer(controller: controller)),
-      Padding(padding: const EdgeInsets.all(22), child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(widget.video.title, style: const TextStyle(fontSize: 22,
-            color: jashuInk, fontWeight: FontWeight.w900)),
-          const SizedBox(height: 10),
-          if (widget.video.channelName.isNotEmpty)
-            Text(widget.video.channelName, style: const TextStyle(
-              fontSize: 15, color: jashuPurple)),
-          const SizedBox(height: 20),
-          const Card(color: jashuLavender, child: Padding(
-            padding: EdgeInsets.all(16),
-            child: Text('This video plays inside Jashu using the official YouTube player. YouTube may display its own controls, recommendations, or links. An adult should supervise viewing.',
-              style: TextStyle(fontSize: 14)))),
-        ])),
-    ])),
-  );
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFFFF8F4),
+      appBar: AppBar(
+        title: const Text('🎬 Jashu Videos'),
+        backgroundColor: const Color(0xFFFFD9E8),
+      ),
+      body: loading
+          ? const Center(child: CircularProgressIndicator())
+          : Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    children: [
+                      const Text(
+                        'My Little Video World',
+                        style: TextStyle(
+                          fontSize: 23,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF7755BD),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: urlController,
+                        decoration: const InputDecoration(
+                          hintText: 'Paste YouTube video URL',
+                          border: OutlineInputBorder(),
+                          prefixIcon: Icon(Icons.link),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      FilledButton.icon(
+                        onPressed: addVideo,
+                        icon: const Icon(Icons.add),
+                        label: const Text('Add Video'),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: videoIds.isEmpty
+                      ? const Center(
+                          child: Text(
+                            'No videos added yet.\n'
+                            'Add your first YouTube video!',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 18),
+                          ),
+                        )
+                      : PageView.builder(
+                          scrollDirection: Axis.vertical,
+                          itemCount: videoIds.length,
+                          onPageChanged: (index) {
+                            currentIndex = index;
+                            initializePlayer(videoIds[index]);
+                          },
+                          itemBuilder: (context, index) {
+                            return Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Column(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.center,
+                                children: [
+                                  if (index == currentIndex &&
+                                      playerController != null)
+                                    YoutubePlayer(
+                                      controller: playerController!,
+                                      aspectRatio: 16 / 9,
+                                    )
+                                  else
+                                    const AspectRatio(
+                                      aspectRatio: 16 / 9,
+                                      child: Center(
+                                        child:
+                                            CircularProgressIndicator(),
+                                      ),
+                                    ),
+                                  const SizedBox(height: 18),
+                                  Text(
+                                    'Video ${index + 1} '
+                                    'of ${videoIds.length}',
+                                    style:
+                                        const TextStyle(fontSize: 18),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  OutlinedButton.icon(
+                                    onPressed: () =>
+                                        removeVideo(index),
+                                    icon:
+                                        const Icon(Icons.delete_outline),
+                                    label: const Text('Remove Video'),
+                                  ),
+                                  const SizedBox(height: 15),
+                                  const Text(
+                                    'Swipe up for the next video',
+                                    style:
+                                        TextStyle(color: Colors.grey),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
+    );
+  }
 }
