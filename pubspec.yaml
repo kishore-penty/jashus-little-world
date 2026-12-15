@@ -1,31 +1,22 @@
-
 name: jashus_little_world
-description: "Jashu's Little World - Kids Learning App"
+description: "Jashu's Little World - toddler learning app"
 publish_to: 'none'
-
-version: 1.0.0+1
+version: 4.0.0+4
 
 environment:
-  sdk: '>=3.3.0 <4.0.0'
+  sdk: '>=3.14.0 <4.0.0'
 
 dependencies:
   flutter:
     sdk: flutter
-
-  # Save parent-approved YouTube videos
-  shared_preferences: ^2.3.2
-
-  # Open approved YouTube video links
-  url_launcher: ^6.3.1
-
-  # English, Telugu and Hindi speech
-  flutter_tts: ^4.2.0
+  http: ^1.7.0
+  shared_preferences: ^2.5.6
+  flutter_tts: ^4.2.5
+  youtube_player: ^4.0.3
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-
-  flutter_lints: ^5.0.0
 
 flutter:
   uses-material-design: true
