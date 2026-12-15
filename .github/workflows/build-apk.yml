@@ -1,91 +1,86 @@
-
-name: Build Jashu Android APK
+name: Build Jashu Android APK v4
 
 on:
-  # Automatic build whenever code is pushed to main
   push:
     branches:
       - main
-
-  # Manual build from GitHub Actions
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
-    name: Build Android APK
+    name: Analyze, test and build APK
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     steps:
-      - name: Checkout source
+      - name: Checkout project
         uses: actions/checkout@v4
 
-      - name: Install Java 17
+      - name: Check project paths before doing anything
+        shell: bash
+        run: |
+          echo '--- Flutter files in repository root ---'
+          find . -maxdepth 4 -type f -not -path './.git/*' | sort
+          for file in pubspec.yaml analysis_options.yaml lib/main.dart lib/models.dart lib/content.dart lib/screens/videos.dart lib/screens/coloring.dart lib/screens/rhymes.dart lib/screens/learning.dart lib/screens/stories.dart lib/screens/parents.dart test/widget_test.dart scripts/prepare_android.py; do
+            if [ ! -f "$file" ]; then
+              echo "::error::Missing file at repository ROOT: $file"
+              exit 1
+            fi
+          done
+          if find .github/workflows -maxdepth 1 -type f -name pubspec.yaml | grep -q .; then
+            echo '::error::Move pubspec.yaml out of .github/workflows!'
+            exit 1
+          fi
+          if grep -R -n 'package:material_ui' lib test; then
+            echo '::error::Remove incorrect material_ui imports in the application'
+            exit 1
+          fi
+          echo 'Correct project files found.'
+
+      - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Install Flutter SDK
+      - name: Set up Flutter 3.50.3
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.50.3'
           channel: stable
           cache: true
 
-      - name: Verify project structure
-        run: |
-          test -f pubspec.yaml || {
-            echo "::error::Missing root pubspec.yaml"
-            exit 1
-          }
+      - name: Show Flutter SDK
+        run: flutter --version
 
-          test -f lib/main.dart || {
-            echo "::error::Missing lib/main.dart"
-            exit 1
-          }
+      - name: Create missing Android platform files
+        run: flutter create --platforms=android --project-name jashus_little_world --no-overwrite .
 
-          if grep -q 'package:material_ui' lib/main.dart; then
-            echo "::error::Incorrect Flutter import"
-            exit 1
-          fi
-
-          echo "Project structure verified."
-
-      
-      - name: Generate Android project
-        run: |
-          flutter create \
-            --platforms=android \
-            --project-name jashus_little_world \
-            --no-overwrite .
-
-          # Remove generated Flutter starter tests
-          rm -f test/widget_test.dart
-
+      - name: Prepare Android minimum SDK and permissions
+        run: python3 scripts/prepare_android.py
 
       - name: Install dependencies
         run: flutter pub get
-      
-      - name: Analyze Flutter code
+
+      - name: Analyze application source
+        run: flutter analyze lib --no-fatal-infos
+
+      - name: Run real Jashu widget test
+        run: flutter test test/widget_test.dart
+
+      - name: Build Android release APK
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: |
-          flutter analyze lib --no-fatal-infos
+          flutter build apk --release --dart-define=YOUTUBE_API_KEY="$YOUTUBE_API_KEY"
 
-      
-      - name: Run Flutter tests
-        run: |
-          if find test -name '*_test.dart' -print -quit 2>/dev/null | grep -q .; then
-            flutter test
-          else
-            echo "No application tests available. Skipping tests."
-          fi
-
-      - name: Build release APK
-        run: flutter build apk --release
-
-      - name: Upload APK
+      - name: Publish APK download
         uses: actions/upload-artifact@v4
         with:
-          name: Jashus-Little-World-APK
+          name: Jashu-Little-World-v4-APK
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 30
