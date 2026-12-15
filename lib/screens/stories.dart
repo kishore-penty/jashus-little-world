@@ -1,92 +1,175 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
-import '../content.dart';
-import '../main.dart' show jashuInk, jashuLavender, jashuMint, jashuPurple;
 
 class StoriesScreen extends StatefulWidget {
   const StoriesScreen({super.key});
+
   @override
   State<StoriesScreen> createState() => _StoriesScreenState();
 }
 
 class _StoriesScreenState extends State<StoriesScreen> {
-  final tts = FlutterTts();
-  String language = 'en-IN';
-  int? selected;
+  final FlutterTts tts = FlutterTts();
 
-  Future<void> readStory() async {
-    if (selected == null) return;
-    try {
-      await tts.stop();
-      await tts.setLanguage(language);
-      await tts.setSpeechRate(0.39);
-      await tts.speak(bedtimeStories[selected!].textFor(language));
-    } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not start voice narration. Check your text-to-speech language pack.')));
-    }
+  final List<Map<String, String>> stories = [
+    {
+      'title': 'The Kind Little Rabbit',
+      'text': 'Once upon a time, a little rabbit found '
+          'a basket of carrots. She shared them with '
+          'her friends. Everyone was happy. '
+          'The rabbit learned that sharing brings joy.'
+    },
+    {
+      'title': 'The Helpful Elephant',
+      'text': 'A baby elephant saw a bird struggling '
+          'to reach its nest. The elephant gently '
+          'lifted the bird with its trunk. '
+          'The bird thanked its kind friend.'
+    },
+    {
+      'title': 'The Brave Little Ant',
+      'text': 'A tiny ant wanted to cross a small stream. '
+          'She found a leaf and used it as a boat. '
+          'Slowly she reached the other side. '
+          'She learned that small ideas can solve big problems.'
+    },
+    {
+      'title': 'The Friendly Moon',
+      'text': 'Every night, the moon watched over '
+          'the sleepy forest. The stars twinkled '
+          'and the animals rested peacefully. '
+          'The moon whispered good night to everyone.'
+    },
+    {
+      'title': 'The Honest Little Boy',
+      'text': 'A boy found a beautiful toy in the park. '
+          'He returned it to its owner. '
+          'Everyone appreciated his honesty. '
+          'He felt proud of doing the right thing.'
+    },
+    {
+      'title': 'The Happy Butterfly',
+      'text': 'A colorful butterfly visited flowers '
+          'every morning. She helped spread pollen '
+          'from flower to flower. '
+          'The garden became full of beautiful blossoms.'
+    },
+    {
+      'title': 'The Clever Fox',
+      'text': 'A fox found a narrow bridge across a river. '
+          'Instead of rushing, she crossed carefully. '
+          'She reached home safely and learned '
+          'that patience is important.'
+    },
+    {
+      'title': 'The Little Star',
+      'text': 'A little star felt too small to shine. '
+          'One night, a lost bird followed its light home. '
+          'The star realized even a tiny light can help.'
+    },
+    {
+      'title': 'The Sharing Monkey',
+      'text': 'A monkey collected sweet bananas. '
+          'He saw his hungry friends and shared them. '
+          'They enjoyed a happy picnic together.'
+    },
+    {
+      'title': 'The Rainbow Garden',
+      'text': 'After a rainy morning, a rainbow '
+          'appeared above a garden. '
+          'The flowers looked up and smiled. '
+          'Every color made the world more beautiful.'
+    },
+  ];
+
+  @override
+  void dispose() {
+    tts.stop();
+    super.dispose();
+  }
+
+  Future<void> readStory(String story) async {
+    await tts.stop();
+    await tts.setLanguage('en-IN');
+    await tts.setSpeechRate(0.4);
+    await tts.speak(story);
   }
 
   @override
-  void dispose() { tts.stop(); super.dispose(); }
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('🌙 Bedtime Stories'),
+        backgroundColor: const Color(0xFFD8E8FF),
+      ),
+      body: ListView.builder(
+        padding: const EdgeInsets.all(12),
+        itemCount: stories.length,
+        itemBuilder: (context, index) {
+          final story = stories[index];
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Bedtime Stories')),
-    body: selected == null ? ListView(padding: const EdgeInsets.all(17), children: [
-      const Text('A little story before sleep',
-        style: TextStyle(fontSize: 25, color: jashuInk,
-          fontWeight: FontWeight.w900)),
-      const SizedBox(height: 8),
-      Text('${bedtimeStories.length} gentle stories about kindness, nature and friendship.'),
-      const SizedBox(height: 18),
-      for (var i = 0; i < bedtimeStories.length; i++)
-        Card(color: i.isEven ? jashuLavender : jashuMint,
-          child: ListTile(contentPadding: const EdgeInsets.all(13),
-            leading: Text(bedtimeStories[i].emoji,
-              style: const TextStyle(fontSize: 33)),
-            title: Text(bedtimeStories[i].title,
-              style: const TextStyle(fontWeight: FontWeight.w800,
-                fontSize: 17)),
-            subtitle: const Text('Tap to read or listen'),
-            trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
-            onTap: () => setState(() => selected = i))),
-    ]) : ListView(padding: const EdgeInsets.all(22), children: [
-      TextButton.icon(onPressed: () async {
-        await tts.stop();
-        if (mounted) setState(() => selected = null);
-      }, icon: const Icon(Icons.arrow_back), label: const Text('All stories')),
-      const SizedBox(height: 10),
-      Center(child: Text(bedtimeStories[selected!].emoji,
-        style: const TextStyle(fontSize: 95))),
-      const SizedBox(height: 12),
-      Text(bedtimeStories[selected!].title, textAlign: TextAlign.center,
-        style: const TextStyle(fontSize: 25, color: jashuInk,
-          fontWeight: FontWeight.w900)),
-      const SizedBox(height: 16),
-      Wrap(alignment: WrapAlignment.center, spacing: 7, children: [
-        for (final lang in const <String, String>{
-          'en-IN': 'English', 'te-IN': 'Telugu', 'hi-IN': 'Hindi',
-        }.entries)
-          ChoiceChip(label: Text(lang.value), selected: language == lang.key,
-            onSelected: (_) async {
-              await tts.stop();
-              if (mounted) setState(() => language = lang.key);
-            }),
-      ]),
-      const SizedBox(height: 18),
-      Card(color: jashuLavender, child: Padding(padding: const EdgeInsets.all(22),
-        child: Text(bedtimeStories[selected!].textFor(language),
-          style: const TextStyle(fontSize: 20, height: 1.7, color: jashuInk)))),
-      const SizedBox(height: 18),
-      FilledButton.icon(onPressed: readStory, icon: const Icon(Icons.volume_up),
-        label: const Text('Read aloud')),
-      OutlinedButton.icon(onPressed: tts.stop, icon: const Icon(Icons.stop),
-        label: const Text('Stop narration')),
-      const SizedBox(height: 15),
-      const Text('Quiet question: What kind thing did the characters do?',
-        style: TextStyle(fontSize: 16, color: jashuPurple),
-        textAlign: TextAlign.center),
-    ]),
-  );
+          return Card(
+            child: ListTile(
+              leading: const Text(
+                '📖',
+                style: TextStyle(fontSize: 30),
+              ),
+              title: Text(
+                story['title']!,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              trailing: const Icon(Icons.arrow_forward_ios),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => Scaffold(
+                      appBar: AppBar(
+                        title: Text(story['title']!),
+                      ),
+                      body: ListView(
+                        padding: const EdgeInsets.all(24),
+                        children: [
+                          Text(
+                            story['title']!,
+                            style: const TextStyle(
+                              fontSize: 25,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                          Text(
+                            story['text']!,
+                            style: const TextStyle(
+                              fontSize: 21,
+                              height: 1.5,
+                            ),
+                          ),
+                          const SizedBox(height: 25),
+                          FilledButton.icon(
+                            onPressed: () =>
+                                readStory(story['text']!),
+                            icon: const Icon(Icons.volume_up),
+                            label: const Text('Read Aloud'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => tts.stop(),
+                            icon: const Icon(Icons.stop),
+                            label: const Text('Stop'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
 }
