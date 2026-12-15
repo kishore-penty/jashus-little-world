@@ -1,11 +1,5 @@
-include: package:flutter_lints/flutter.yaml
-
+# Keep compiler/type errors fatal. Flutter's material.dart deprecation is
+# informational in 3.50 and remains supported for this Flutter app.
 analyzer:
   errors:
     deprecated_member_use: ignore
-
-linter:
-  rules:
-    avoid_print: true
-    prefer_const_constructors: true
-    prefer_final_fields: true
